@@ -14,6 +14,7 @@ import Column from 'primevue/column'
 import InputNumber from 'primevue/inputnumber'
 import SelectButton from 'primevue/selectbutton'
 import Tag from 'primevue/tag'
+import Checkbox from 'primevue/checkbox'
 
 import {
   getOrganizationalStructures,
@@ -404,6 +405,7 @@ function deriveState(structure) {
         id: uid(),
         person_id: person.id,
         staff_id: src.staff_id ?? null,
+        is_signer: Boolean(src.is_signer),
         source: 'level',
         jabatan: dukuh ? composeDukuhLabel(manualNumber, padukuhan) : (normalizeJabatan(src.title) || null),
         desc: src.desc ?? '',
@@ -442,7 +444,7 @@ function deriveState(structure) {
       end_date: src.end_date ?? '',
       start_year: src.start_year ?? null,
       end_year: src.end_year ?? null,
-      term_end_date: '',
+        term_end_date: src.term_end_date ?? '',
       sk_number: src.sk_number ?? '',
       sk_document: null,
       sk_document_name: '',
@@ -590,6 +592,7 @@ function buildLevels() {
         document: item.documentFile ? `upload-sk:${a.id}-sk-${index}` : (item.document ?? null),
         document_name: item.document_name || null,
       })),
+      is_signer: Boolean(a.is_signer),
       start_date: a.start_date || null,
       end_date: a.end_date || null,
       start_year: a.start_year ?? null,
@@ -630,6 +633,7 @@ function buildFormerOfficials() {
       end_year: a.end_year,
       start_date: a.start_date || null,
       end_date: a.end_date || null,
+      term_end_date: a.term_end_date || null,
       desc: a.desc,
       gender: person.gender ?? null,
       birth_date: person.birth_date ?? '',
@@ -637,6 +641,7 @@ function buildFormerOfficials() {
       major: person.major?.trim() ?? '',
       school_name: person.school_name?.trim() ?? '',
       graduation_year: person.graduation_year ?? null,
+      photo: person.photo ?? null,
       sk_number: a.sk_number?.trim() ?? '',
       position_history: (a.position_history ?? []).map((h) => ({
         sk: h.sk,
@@ -1009,6 +1014,7 @@ const emptyAssignForm = () => ({
   sk_document: null,
   sk_document_name: '',
   skFile: null,
+  is_signer: false,
   position_history: [],
 })
 const assignForm = reactive(emptyAssignForm())
@@ -1284,6 +1290,7 @@ function startEditAssignment(a) {
     sk_document: a.sk_document ?? null,
     sk_document_name: a.sk_document_name ?? '',
     skFile: null,
+    is_signer: Boolean(a.is_signer),
     position_history: seedHistory(a.position_history),
   })
   scrollToAssignForm()
@@ -1353,6 +1360,7 @@ function prepareAssignment(f, person, original = null, editingId = null) {
     term_end_date: original?.term_end_date ?? '',
     source: usesDates ? null : (original?.source ?? null),
     position_history: history,
+    is_signer: Boolean(f.is_signer),
     sk_number: (f.sk_number ?? '').trim(),
     sk_document: f.sk_document ?? null,
     sk_document_name: f.sk_document_name ?? '',
@@ -1445,6 +1453,18 @@ function visibleAssignments(person) {
     || (isEnded(l) ? endSortKey(r).localeCompare(endSortKey(l)) : 0)
     || compareAssignments(l, r)
   ))
+}
+
+function primaryAssignment(person) {
+  return visibleAssignments(person)[0] ?? null
+}
+
+function formatMasaJabatanYears(item) {
+  if (!item) return '—'
+  const start = item.start_year ?? yearOf(item.start_date)
+  const end = item.end_year ?? yearOf(item.end_date || item.term_end_date)
+  if (!start && !end) return '—'
+  return `${start ?? '?'} – ${end ?? (isEnded(item) ? '?' : 'Sekarang')}`
 }
 
 const personRows = computed(() => {
@@ -1705,15 +1725,27 @@ const previewInfoCards = computed(() => {
           <Column header="Jabatan Saat Ini" headerClass="hidden md:table-cell" bodyClass="hidden md:table-cell">
             <template #body="{ data }">
               <template v-if="currentJabatanLabels(data).length">
-                <span class="text-slate-700">{{ currentJabatanLabels(data)[0] }}</span>
-                <Tag
-                  v-if="currentJabatanLabels(data).length > 1"
-                  :value="`+${currentJabatanLabels(data).length - 1}`"
-                  severity="secondary"
-                  class="ml-1.5 !text-[10px]"
-                />
+                <div class="flex flex-col items-start leading-snug">
+                  <span class="text-slate-700">
+                    {{ currentJabatanLabels(data)[0] }}
+                    <Tag
+                      v-if="currentJabatanLabels(data).length > 1"
+                      :value="`+${currentJabatanLabels(data).length - 1}`"
+                      severity="secondary"
+                      class="ml-1.5 !text-[10px]"
+                    />
+                  </span>
+                  <span v-if="formatMasaJabatanYears(primaryAssignment(data)) !== '—'" class="text-xs text-slate-500">
+                    {{ formatMasaJabatanYears(primaryAssignment(data)) }}
+                  </span>
+                </div>
               </template>
-              <span v-else class="text-slate-400">—</span>
+              <div v-else class="flex flex-col leading-snug">
+                <span class="text-slate-400">—</span>
+                <span v-if="formatMasaJabatanYears(primaryAssignment(data)) !== '—'" class="text-xs text-slate-500">
+                  {{ formatMasaJabatanYears(primaryAssignment(data)) }}
+                </span>
+              </div>
             </template>
           </Column>
 
@@ -1777,7 +1809,10 @@ const previewInfoCards = computed(() => {
                     <div class="flex flex-col items-start gap-1 leading-snug">
                       <span class="font-medium text-slate-700">{{ formatJabatanFormer(a) || 'Belum dipilih' }}</span>
                       <span v-if="formatWilayahFormer(a) !== '—'" class="text-xs text-slate-500 md:hidden">{{ formatWilayahFormer(a) }}</span>
-                      <Tag :value="tingkatOf(a.jabatan).label" :severity="tingkatOf(a.jabatan).severity" class="!text-[10px]" />
+                      <div class="flex flex-wrap items-center gap-1">
+                        <Tag :value="tingkatOf(a.jabatan).label" :severity="tingkatOf(a.jabatan).severity" class="!text-[10px]" />
+                        <Tag v-if="a.is_signer" value="Penandatangan" severity="info" class="!text-[10px]" />
+                      </div>
                     </div>
                   </template>
                 </Column>
@@ -1909,6 +1944,23 @@ const previewInfoCards = computed(() => {
               Jabatan akan tampil sebagai
               <strong class="rounded-full bg-blue-50 px-2 py-0.5 text-blue-700">{{ aDukuhPreview }}</strong>
             </p>
+
+            <div class="mt-4 flex items-start gap-2 rounded-lg border border-blue-100 bg-blue-50/70 p-3">
+              <Checkbox
+                v-model="assignForm.is_signer"
+                input-id="assignment-is-signer"
+                binary
+                :disabled="willBePurna"
+              />
+              <div class="flex flex-col gap-1">
+                <label for="assignment-is-signer" class="cursor-pointer text-sm font-semibold text-slate-700">
+                  Jadikan pejabat penandatangan
+                </label>
+                <small class="text-xs leading-relaxed text-slate-500">
+                  Jabatan aktif ini akan muncul di dropdown otorisasi surat. Untuk TTE digital, unggah gambar tanda tangan pada data diri pejabat.
+                </small>
+              </div>
+            </div>
           </section>
 
           <section class="rounded-xl border border-slate-200 bg-slate-50/50 p-4">

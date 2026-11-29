@@ -10,7 +10,7 @@ export const sections = [
       title: "Keterangan Ekonomi",
       fields: [
         f.text("income", "Penghasilan per bulan", { placeholder: "Contoh: Rp 1.000.000 (kosongkan jika tidak ada)", optional: true }),
-        f.text("category", "Kategori", { placeholder: "Contoh: Pra Sejahtera" }),
+        f.text("category", "Kategori", { placeholder: "Contoh: Pra Sejahtera" }, { optional: true }),
         f.text("kkmNumber", "Nomor KKM/KRM", { optional: true }),
       ],
     },
