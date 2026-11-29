@@ -4,7 +4,7 @@
 import { f, pemohon, keperluan, DOC, opt } from "@/data/letterFields";
 
 export const sections = [
-  pemohon([f.kk("kkNumber", "Nomor KK"), f.text("phone", "Nomor telepon", { placeholder: "Contoh: 081234567890" })]),
+  pemohon([f.kk("kkNumber", "Nomor KK"), f.text("phone", "Nomor telepon", { placeholder: "Contoh: 081234567890" }, { optional: true })]),
   keperluan("Tujuan perjalanan", "Tempat tujuan"),
 ];
 
