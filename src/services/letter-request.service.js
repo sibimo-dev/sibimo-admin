@@ -18,6 +18,9 @@ export const verifyLetterRequest = (id, payload) =>
 export const authorizeLetterRequest = (id, payload) =>
   unwrap(api.post('/letter-requests/' + id + '/authorize', payload))
 
+export const getLetterRequestShareLink = (id) =>
+  unwrap(api.get('/letter-requests/' + id + '/share-link'))
+
 // PDF dirender backend dari template blade (resources/views/letters) sesuai tipe surat.
 // Mendukung pemanggilan lama dengan boolean dan pemanggilan baru dengan object options.
 export const getLetterPdf = async (id, options = {}) => {

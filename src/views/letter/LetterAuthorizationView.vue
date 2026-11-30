@@ -6,7 +6,7 @@ import AppButton from '@/components/common/AppButton.vue'
 import AppSelect from '@/components/common/AppSelect.vue'
 import { useLetterStore } from '@/stores/useLetterStore'
 import { useLetterTypeStore } from '@/stores/useLetterTypeStore'
-import { downloadLetterPdf, getLetterPdf } from '@/services/letter-request.service'
+import { downloadLetterPdf, getLetterPdf, getLetterRequestShareLink } from '@/services/letter-request.service'
 import { mediaUrl } from '@/services/media'
 
 const route = useRoute()
@@ -57,6 +57,7 @@ const canAuthorize = computed(() => record.value?.backendStatus === 'verified')
 const isAuthorized = computed(() =>
   ['authorized', 'completed'].includes(record.value?.backendStatus),
 )
+const isRejected = computed(() => record.value?.backendStatus === 'rejected')
 
 const selectedSigner = computed(
   () => typeStore.signers.value.find((s) => s.staff_id === selectedSignerId.value) ?? null,
@@ -304,7 +305,7 @@ function normalizePhone(value) {
   return digits.length < 10 ? null : digits
 }
 
-function sendNotification() {
+async function sendNotification() {
   const r = record.value
   const phone = normalizePhone(r?.citizenPhone)
   if (!phone) {
@@ -316,25 +317,43 @@ function sendNotification() {
     })
     return
   }
-  const number = r.letterNumber ? `\nNomor Surat: ${r.letterNumber}` : ''
-  const how =
-    r.signature_type === 'digital'
-      ? 'Surat sudah ditandatangani secara digital (TTE) dan sah digunakan.'
-      : 'Surat ini memakai tanda tangan manual + cap desa. Silakan datang ke kantor desa untuk proses tanda tangan dan cap resmi.'
-  const message =
-    `Halo ${r.citizenName || 'Bapak/Ibu'},\n\n` +
-    `Pengajuan *${r.purpose}* Anda (No. Permohonan: ${r.requestId})${number} telah *DISETUJUI*.\n\n` +
-    `${how}\n\nTerima kasih.`
-  const opened = window.open(
-    `https://wa.me/${phone}?text=${encodeURIComponent(message)}`,
-    '_blank',
-    'noopener,noreferrer',
-  )
-  if (!opened) {
+  const waWindow = window.open('about:blank', '_blank')
+  if (!waWindow) {
     toast.add({
       severity: 'error',
       summary: 'Gagal membuka WhatsApp',
       detail: 'Popup diblokir browser. Izinkan popup lalu coba lagi.',
+      life: 3500,
+    })
+    return
+  }
+
+  try {
+    const { url } = await getLetterRequestShareLink(r.id)
+    const requestCode = r.requestId || r.request_code || '-'
+    const rejected = r.backendStatus === 'rejected'
+    const completed = r.backendStatus === 'completed'
+    const number = r.letterNumber ? `\nNomor Surat: ${r.letterNumber}` : ''
+    const reason = r.notes || r.rejection_reason || r.rejectionReason
+    const how = r.signature_type === 'digital'
+      ? 'Surat telah ditandatangani secara digital (TTE).'
+      : 'Silakan datang ke kantor kalurahan untuk proses tanda tangan dan cap resmi.'
+    const statusMessage = rejected
+      ? `Pengajuan *${r.purpose}* Anda (No. Permohonan: ${requestCode}) telah *DITOLAK*.${reason ? `\nAlasan: ${reason}` : ''}`
+      : completed
+        ? `Pengajuan *${r.purpose}* Anda (No. Permohonan: ${requestCode})${number} telah *SELESAI*.\n${how}`
+        : `Pengajuan *${r.purpose}* Anda (No. Permohonan: ${requestCode})${number} telah *DISETUJUI*.\n${how}`
+    const message =
+      `Halo ${r.citizenName || 'Bapak/Ibu'},\n\n${statusMessage}\n\n` +
+      `Cek status pengajuan${rejected ? '' : ' dan lihat/unduh surat PDF'} melalui tautan berikut:\n${url}\n\n` +
+      'Tautan ini berlaku selama 30 hari. Terima kasih.'
+    waWindow.location.href = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
+  } catch (error) {
+    waWindow.close()
+    toast.add({
+      severity: 'error',
+      summary: 'Template WhatsApp gagal disiapkan',
+      detail: error.response?.data?.message ?? 'Gagal membuat tautan akses pengajuan.',
       life: 3500,
     })
   }
@@ -469,22 +488,22 @@ function sendNotification() {
               @click="save"
             />
             <AppButton
-              label="Kirim Notifikasi"
+              :label="isRejected ? 'Siapkan Pesan Penolakan WhatsApp' : 'Siapkan Pesan WhatsApp'"
               icon="pi pi-send"
               variant="outline"
               class="w-full"
-              :disabled="!isAuthorized"
+              :disabled="!isAuthorized && !isRejected"
               @click="sendNotification"
             />
             <p class="text-xs text-slate-400 mt-2">
-              <template v-if="!canAuthorize && !isAuthorized">
+              <template v-if="!canAuthorize && !isAuthorized && !isRejected">
                 Surat harus berstatus menunggu otorisasi untuk bisa diotorisasi.
               </template>
-              <template v-else-if="!isAuthorized">
+              <template v-else-if="!isAuthorized && !isRejected">
                 Simpan otorisasi dulu sebelum mengirim notifikasi ke pemohon.
               </template>
               <template v-else>
-                Tombol ini membuka WhatsApp untuk memberi tahu pemohon.
+                Tombol ini membuka WhatsApp dengan pesan status dan tautan akses pengajuan.
               </template>
             </p>
           </section>
