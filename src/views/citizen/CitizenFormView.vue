@@ -97,8 +97,10 @@ const educationOptions = [
 const maritalStatusOptions = [
   { value: 'Belum Menikah', label: '1. Belum Kawin' },
   { value: 'Menikah', label: '2. Kawin' },
-  { value: 'Cerai Hidup', label: '3. Cerai Hidup' },
-  { value: 'Cerai Mati', label: '4. Cerai Mati' },
+  { value: 'Kawin Tercatat', label: '3. Kawin Tercatat' },
+  { value: 'Kawin Belum Tercatat', label: '4. Kawin Belum Tercatat' },
+  { value: 'Cerai Hidup', label: '5. Cerai Hidup' },
+  { value: 'Cerai Mati', label: '6. Cerai Mati' },
 ]
 const religionOptions = [
   { value: 'Islam', label: '1. Islam' }, { value: 'Kristen', label: '2. Kristen' },
