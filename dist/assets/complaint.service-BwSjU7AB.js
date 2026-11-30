@@ -1,0 +1,1 @@
+import{t as e}from"./api-fX1ve9Bk.js";var t=e=>e.then(e=>e.data.data),n=(n={})=>t(e.get(`/complaints`,{params:n})),r=()=>t(e.get(`/complaints/filter-options`)),i=n=>t(e.get(`/complaints/${n}`)),a=n=>t(e.delete(`/complaints/${n}`)),o=(n,r)=>t(e.post(`/complaints/${n}/status`,r)),s=n=>t(e.post(`/complaints/${n}/publish`));export{s as a,n as i,i as n,o,r,a as t};
