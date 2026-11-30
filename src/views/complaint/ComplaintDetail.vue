@@ -12,6 +12,7 @@ import Tag from "primevue/tag";
 import Textarea from "primevue/textarea";
 import {
   getComplaint,
+  publishComplaint,
   updateComplaintStatus,
 } from "@/services/complaint.service";
 import { getListCache, updateListCache } from "@/services/list-cache";
@@ -249,11 +250,13 @@ async function handleSave() {
       complaint.complaint_id,
       buildStatusPayload()
     );
+    const statusChanged = selectedStatus.value !== complaint.status;
     complaint.status = result.complaint?.status ?? selectedStatus.value;
+    complaint.is_published = result.complaint?.is_published ?? (statusChanged ? false : complaint.is_published);
     updateListCache("complaints", (items) =>
       items.map((item) =>
         item.complaint_id === complaint.complaint_id
-          ? { ...item, status: complaint.status }
+          ? { ...item, status: complaint.status, is_published: complaint.is_published }
           : item
       )
     );
@@ -283,12 +286,13 @@ function openPublishDialog() {
 async function handlePublish() {
   publishing.value = true;
   try {
-    complaint.is_published = true;
+    const result = await publishComplaint(complaint.complaint_id);
+    complaint.is_published = result?.is_published ?? true;
 
     updateListCache("complaints", (items) =>
       items.map((item) =>
         item.complaint_id === complaint.complaint_id
-          ? { ...item, is_published: true }
+          ? { ...item, is_published: complaint.is_published }
           : item
       )
     );
