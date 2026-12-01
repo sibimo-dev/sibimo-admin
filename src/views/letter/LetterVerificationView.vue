@@ -5,6 +5,7 @@ import { useToast } from 'primevue/usetoast'
 import AppButton from '@/components/common/AppButton.vue'
 import { useLetterStore } from '@/stores/useLetterStore'
 import { mediaUrl } from '@/services/media'
+import { getLetterRequestShareLink } from '@/services/letter-request.service'
 
 const route = useRoute()
 const router = useRouter()
@@ -58,6 +59,7 @@ const status = computed(() => {
 })
 
 const canVerify = computed(() => record.value?.backendStatus === 'submitted')
+const isRejected = computed(() => record.value?.backendStatus === 'rejected')
 
 const isImage = (name) => /\.(png|jpe?g|gif|webp|bmp)$/i.test(name || '')
 const isPdf = (name) => /\.pdf$/i.test(name || '')
@@ -112,8 +114,6 @@ async function verify(newStatus) {
     })
     if (newStatus === 'verified') {
       router.push({ name: 'letter-authorization', query: { highlight: updated.requestId } })
-    } else {
-      router.push({ name: 'letter-list', query: { highlight: updated.requestId } })
     }
   } catch (error) {
     toast.add({
@@ -124,6 +124,47 @@ async function verify(newStatus) {
     })
   } finally {
     saving.value = false
+  }
+}
+
+function normalizePhone(value) {
+  if (!value) return null
+  let digits = String(value).replace(/\D/g, '')
+  if (digits.startsWith('0')) digits = `62${digits.slice(1)}`
+  else if (!digits.startsWith('62')) digits = `62${digits}`
+  return digits.length >= 10 ? digits : null
+}
+
+async function prepareRejectionWhatsApp() {
+  const phone = normalizePhone(record.value?.citizenPhone)
+  if (!phone) {
+    toast.add({ severity: 'error', summary: 'Nomor WhatsApp pemohon tidak tersedia', life: 3000 })
+    return
+  }
+
+  const waWindow = window.open('about:blank', '_blank')
+  if (!waWindow) {
+    toast.add({ severity: 'error', summary: 'Popup diblokir browser', detail: 'Izinkan popup lalu coba lagi.', life: 3000 })
+    return
+  }
+
+  try {
+    const { url } = await getLetterRequestShareLink(record.value.id)
+    const message =
+      `Halo ${record.value.citizenName || 'Bapak/Ibu'},\n\n` +
+      `Pengajuan *${record.value.purpose}* Anda (No. Permohonan: ${record.value.requestId}) telah *DITOLAK*.\n` +
+      `Alasan: ${record.value.notes || 'Silakan hubungi kantor kalurahan untuk informasi lebih lanjut.'}\n\n` +
+      `Cek status pengajuan melalui tautan berikut:\n${url}\n\n` +
+      'Tautan ini berlaku selama 30 hari. Terima kasih.'
+    waWindow.location.href = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
+  } catch (error) {
+    waWindow.close()
+    toast.add({
+      severity: 'error',
+      summary: 'Template WhatsApp gagal disiapkan',
+      detail: error.response?.data?.message ?? 'Gagal membuat tautan akses pengajuan.',
+      life: 3500,
+    })
   }
 }
 
@@ -298,6 +339,18 @@ async function previewPdf() {
                 class="w-full"
                 :disabled="saving"
                 @click="verify('rejected')"
+              />
+            </div>
+            <div v-else-if="isRejected" class="flex flex-col gap-3">
+              <p class="text-sm text-slate-500 bg-red-50 rounded-lg p-3 m-0">
+                Pengajuan ditolak. Halaman ini tetap terbuka agar Anda dapat langsung memberi tahu pemohon.
+              </p>
+              <AppButton
+                label="Siapkan Pesan Penolakan WhatsApp"
+                icon="pi pi-send"
+                variant="outline"
+                class="w-full"
+                @click="prepareRejectionWhatsApp"
               />
             </div>
             <div v-else class="text-sm text-slate-500 bg-slate-50 rounded-lg p-3">
