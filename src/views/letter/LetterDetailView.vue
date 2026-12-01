@@ -599,10 +599,7 @@ async function verify(newStatus) {
       summary: newStatus === 'verified' ? 'Surat berhasil diverifikasi' : 'Surat berhasil ditolak',
       life: 2200,
     })
-    // Disetujui: tetap di halaman ini supaya bisa langsung lanjut otorisasi.
-    if (newStatus === 'rejected') {
-      router.push({ name: 'letter-list', query: { highlight: updated.requestId } })
-    }
+    // Saat ditolak, tetap di detail agar admin bisa langsung menyiapkan pesan WhatsApp.
   } catch (error) {
     toast.add({
       severity: 'error',
