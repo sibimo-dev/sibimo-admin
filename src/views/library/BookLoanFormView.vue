@@ -123,8 +123,8 @@ onMounted(() => loadFormData({ background: Boolean(cachedBooks) }))
       </div>
     </Dialog>
 
-    <!-- Bukti cetak: hanya tampil saat mencetak, styling pakai utility class Tailwind -->
-    <div v-if="loanReceipt" class="hidden print:block print-receipt-card">
+    <!-- Bukti cetak: hanya tampil saat mencetak. Jarak ke tepi kertas lewat padding (bukan margin @page) agar header/footer browser tidak muncul -->
+    <div v-if="loanReceipt" class="hidden print:block print:px-[15mm] print:py-[12mm] print-receipt-card">
       <div class="mx-auto max-w-[480px] text-slate-900">
         <div class="mb-4 text-center">
           <p class="m-0 text-base font-bold uppercase tracking-wide">Perpustakaan Kalurahan Bimomartani</p>
@@ -175,9 +175,10 @@ onMounted(() => loadFormData({ background: Boolean(cachedBooks) }))
 
 <style>
 @media print {
+  /* margin 0 = browser tidak punya area untuk header/footer */
   @page {
     size: portrait;
-    margin: 12mm 15mm;
+    margin: 0;
   }
   .p-dialog,
   .p-dialog-mask,
