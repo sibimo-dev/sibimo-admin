@@ -107,9 +107,11 @@ const ALIAS_LETTER_C = [["letterCOwnerName", "ownerName"]]; // pemilik pada Lett
 const NIKAH_LAKI = ["dpn", "khn", "pnk", "skn", "knn", "kbp", "pbm", "kkn", "scm", "sio"];
 const NIKAH_PEREMPUAN = ["fpn", "n2", "n1", "phk", "pnn", "kbm", "pbn", "n6", "n4", "n5", "swn", "swh"];
 // Kelahiran = 11 surat (Lama: semua; Baru: tanpa Keputusan Pencatatan Terlambat).
+// Urutan: dari surat dengan isian paling lengkap (formulir pelaporan) ke yang paling sedikit, supaya isian
+// terbawa otomatis ke surat berikutnya (key sama / alias). SPS di akhir karena hanya mengambil data orang tua.
 // Kematian = 7 surat (Baru) / 8 surat (Lama, + SPTJM Data Kematian). "hpk" (Perhitungan Selamatan) tidak dipublikasikan.
-const LAHIR_BARU = ["akl", "lpk", "pcl", "pak", "klh", "pld", "plk", "kak", "sps", "pdl"];
-const LAHIR_LAMA = ["akl", "lpk", "skt", "pcl", "pak", "klh", "pld", "plk", "kak", "sps", "pdl"];
+const LAHIR_BARU = ["lpk", "plk", "pdl", "akl", "pcl", "pak", "klh", "pld", "kak", "sps"];
+const LAHIR_LAMA = ["lpk", "plk", "pdl", "akl", "skt", "pcl", "pak", "klh", "pld", "kak", "sps"];
 const MATI_BARU = ["akm", "lpm", "pck", "plm", "kkt", "pku", "kkm"];
 const MATI_LAMA = ["akm", "lpm", "pck", "plm", "kkt", "pdm", "pku", "kkm"];
 const LETTER_C = ["plc", "klc", "kht", "kat"];
