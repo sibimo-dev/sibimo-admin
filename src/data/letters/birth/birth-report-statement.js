@@ -59,13 +59,13 @@ const signerFields = (role, showIf) => {
   return [
     f.nik(`${role}Nik`, "NIK", { from: `${from}:nik` }),
     f.text(`${role}Name`, "Nama Lengkap", { from: `${from}:fullName` }),
-    f.text(`${role}BirthPlace`, "Tempat Lahir", { from: `${from}:birthPlace` }),
-    f.date(`${role}BirthDate`, "Tanggal Lahir", { from: `${from}:birthDate` }),
-    f.text(`${role}Age`, "Umur (tahun)", { placeholder: "Otomatis dari tanggal lahir", ageOf: `${role}BirthDate` }),
-    f.occupation(`${role}Occupation`, "Pekerjaan", { from: `${from}:occupation` }),
+    f.text(`${role}BirthPlace`, "Tempat Lahir", { from: `${from}:birthPlace`, optional: true }),
+    f.date(`${role}BirthDate`, "Tanggal Lahir", { from: `${from}:birthDate`, optional: true }),
+    f.text(`${role}Age`, "Umur (tahun)", { placeholder: "Otomatis dari tanggal lahir", ageOf: `${role}BirthDate`, optional: true }),
+    f.occupation(`${role}Occupation`, "Pekerjaan", { from: `${from}:occupation`, optional: true }),
     f.area(`${role}Address`, "Alamat", { from: `${from}:address`, span: 2 }),
-    f.text(`${role}Rt`, "RT", { placeholder: "Contoh: 003" }),
-    f.text(`${role}Rw`, "RW", { placeholder: "Contoh: 005" }),
+    f.text(`${role}Rt`, "RT", { placeholder: "Contoh: 003", optional: true }),
+    f.text(`${role}Rw`, "RW", { placeholder: "Contoh: 005", optional: true }),
   ].map((fld) => withShowIf(fld, showIf));
 };
 

@@ -645,7 +645,7 @@ export const calonPengantin = () => ({ title: "Calon Pengantin", fields: [f.text
 export const DOC_LAHIR = "Surat keterangan lahir dari dokter/bidan/penolong kelahiran";
 export const bayi = () => [keluarga(), anak({ detail: true }), ortu("mother", "Data Ibu Kandung"), ortu("father", "Data Ayah Kandung"), perkawinanOrtu(),
   pemohonRingkas([f.text("reporterRelation", "Hubungan pelapor dengan bayi", { placeholder: "Contoh: Ayah, Ibu, Kakek" })]), saksi(1), saksi(2)];
-export const dokBayi = () => [DOC_LAHIR, DOC.kk, "Fotokopi KTP ayah dan ibu", DOC.akta, opt(DOC.ktpSaksi)];
+export const dokBayi = () => [opt(DOC_LAHIR), DOC.kk, "Fotokopi KTP ayah dan ibu", DOC.akta, opt(DOC.ktpSaksi)];
 
 export const jenazah = () => [keluarga(), almarhum(), pelaporKematian(), saksi(1), saksi(2)];
 export const dokJenazah = () => [DOC.suratKematian, DOC.kk, "Fotokopi KTP almarhum/almarhumah", "Fotokopi KTP pelapor", opt(DOC.ktpSaksi)];
@@ -686,25 +686,29 @@ export const DOC_PBB = opt("Fotokopi SPPT PBB");
    (lihat `from: "asFather:…" / "asMother:…"` dan makeResidentLookup di views/services/layout/formLogic.js).
    ====================================================================================================== */
 
-export const birthFamily = keluarga;
+/* KK & nama kepala keluarga ikut data warga yang dicari di awal (NIK orang tua/pemohon). Tetap wajib, tapi biasanya sudah terisi. */
+export const birthFamily = () => ({
+  title: "Data Keluarga",
+  fields: [f.kk("familyCardNumber", "Nomor KK", { from: "familyCardNumber" }), f.text("headOfFamilyName", "Nama Kepala Keluarga", { from: "headOfFamilyName" })],
+});
 
 /* ---------- Bayi / anak  ($birth['child']) ---------- */
 const BIRTH_CHILD = {
   nik: () => f.nik("childNik", "NIK Anak", { optional: true, placeholder: "Isi bila sudah ada" }),
   name: () => f.text("childName", "Nama Lengkap Anak"),
   gender: () => f.select("childGender", "Jenis Kelamin", OPT.gender),
-  deliveryPlace: () => f.select("childDeliveryPlace", "Tempat Dilahirkan", OPT.delivery),
-  deliveryAddress: () => f.text("childDeliveryAddress", "Alamat RS/RB tempat dilahirkan", { span: 2 }),
+  deliveryPlace: () => f.select("childDeliveryPlace", "Tempat Dilahirkan", OPT.delivery, { optional: true }),
+  deliveryAddress: () => f.text("childDeliveryAddress", "Alamat RS/RB tempat dilahirkan", { span: 2, optional: true }),
   birthPlace: () => f.text("childBirthPlace", "Tempat Kelahiran"),
   birthDate: () => f.date("childBirthDate", "Tanggal Lahir"),
-  birthTime: () => f.time("childBirthTime", "Jam Kelahiran"),
-  plurality: () => f.select("childPlurality", "Jenis Kelahiran", OPT.plurality),
+  birthTime: () => f.time("childBirthTime", "Jam Kelahiran", { optional: true }),
+  plurality: () => f.select("childPlurality", "Jenis Kelahiran", OPT.plurality, { default: "Tunggal" }),
   birthOrder: () => f.text("childBirthOrder", "Kelahiran/Anak ke-", { placeholder: "Contoh: Pertama" }),
-  birthAttendant: () => f.select("childBirthAttendant", "Penolong Kelahiran", OPT.attendant),
-  weight: () => f.text("childWeight", "Berat Bayi (Kg)", { placeholder: "Contoh: 3.2" }),
-  length: () => f.text("childLength", "Panjang Bayi (Cm)", { placeholder: "Contoh: 49" }),
-  gestationalAge: () => f.text("childGestationalAge", "Umur kelahiran / usia kehamilan", { placeholder: "Contoh: 38 minggu" }),
-  deliveryMethod: () => f.text("childDeliveryMethod", "Cara kelahiran", { placeholder: "Normal / Caesar" }),
+  birthAttendant: () => f.select("childBirthAttendant", "Penolong Kelahiran", OPT.attendant, { optional: true }),
+  weight: () => f.text("childWeight", "Berat Bayi (Kg)", { placeholder: "Contoh: 3.2", optional: true }),
+  length: () => f.text("childLength", "Panjang Bayi (Cm)", { placeholder: "Contoh: 49", optional: true }),
+  gestationalAge: () => f.text("childGestationalAge", "Umur kelahiran / usia kehamilan", { placeholder: "Contoh: 38 minggu", optional: true }),
+  deliveryMethod: () => f.text("childDeliveryMethod", "Cara kelahiran", { placeholder: "Normal / Caesar", optional: true }),
   deliveryCost: () => f.text("childDeliveryCost", "Biaya kelahiran", { optional: true }),
 };
 /* Urutan sama dengan blade: birth-report-form, birth-attestation-letter, birth-registration-report, out-of-domicile-birth-report */
@@ -720,14 +724,14 @@ const roleKey = (p) => (p === "father" ? "asFather" : "asMother");
 const BIRTH_PARENT = {
   nik: (p) => f.nik(`${p}Nik`, "NIK", { from: `${roleKey(p)}:nik` }),
   name: (p) => f.text(`${p}Name`, "Nama Lengkap", { from: `${roleKey(p)}:fullName` }),
-  birthPlace: (p) => f.text(`${p}BirthPlace`, "Tempat Lahir", { from: `${roleKey(p)}:birthPlace` }),
-  birthDate: (p) => f.date(`${p}BirthDate`, "Tanggal Lahir", { from: `${roleKey(p)}:birthDate` }),
-  age: (p) => f.text(`${p}Age`, "Umur (tahun)", { ...AGE, ageOf: `${p}BirthDate` }),
-  occupation: (p) => f.occupation(`${p}Occupation`, "Pekerjaan", { from: `${roleKey(p)}:occupation` }),
+  birthPlace: (p) => f.text(`${p}BirthPlace`, "Tempat Lahir", { from: `${roleKey(p)}:birthPlace`, optional: true }),
+  birthDate: (p) => f.date(`${p}BirthDate`, "Tanggal Lahir", { from: `${roleKey(p)}:birthDate`, optional: true }),
+  age: (p) => f.text(`${p}Age`, "Umur (tahun)", { ...AGE, ageOf: `${p}BirthDate`, optional: true }),
+  occupation: (p) => f.occupation(`${p}Occupation`, "Pekerjaan", { from: `${roleKey(p)}:occupation`, optional: true }),
   address: (p) => f.area(`${p}Address`, "Alamat", { from: `${roleKey(p)}:address`, span: 2 }),
-  rtRw: (p) => [f.text(`${p}Rt`, "RT", { placeholder: "Contoh: 3" }), f.text(`${p}Rw`, "RW", { placeholder: "Contoh: 5" })], // 2 isian terpisah: ${p}Rt dan ${p}Rw
+  rtRw: (p) => [f.text(`${p}Rt`, "RT", { placeholder: "Contoh: 3", optional: true }), f.text(`${p}Rw`, "RW", { placeholder: "Contoh: 5", optional: true })], // 2 isian terpisah: ${p}Rt dan ${p}Rw
   nationality: (p) => f.text(`${p}Nationality`, "Kewarganegaraan", { default: "WNI" }),
-  ethnicity: (p) => f.text(`${p}Ethnicity`, "Kebangsaan / Suku", { placeholder: "Contoh: Jawa" }),
+  ethnicity: (p) => f.text(`${p}Ethnicity`, "Kebangsaan / Suku", { placeholder: "Contoh: Jawa", optional: true }),
 };
 const PARENT_HINT = { mother: "Terisi otomatis bila NIK yang Anda verifikasi milik ibu. Bila bukan, isi manual.", father: "Terisi otomatis bila NIK yang Anda verifikasi milik ayah. Bila bukan, isi manual." };
 export const BIRTH_PARENT_FULL = ["nik", "name", "birthPlace", "birthDate", "occupation", "address", "rtRw", "nationality"];
@@ -752,10 +756,10 @@ export const birthSigner = () => ({
 
 /* ---------- Perkawinan orang tua  ($birth['marriage']) ---------- */
 const BIRTH_MARRIAGE = {
-  certificateNumber: () => f.text("marriageCertificateNumber", "Nomor Kutipan Akta Perkawinan"),
-  date: () => f.date("marriageDate", "Tanggal Pernikahan"),
+  certificateNumber: () => f.text("marriageCertificateNumber", "Nomor Kutipan Akta Perkawinan", { optional: true }),
+  date: () => f.date("marriageDate", "Tanggal Pernikahan", { optional: true }),
   recordPlace: () => f.text("marriageRecordPlace", "Tempat Pencatatan Perkawinan", { optional: true }),
-  recordDate: () => f.date("marriageRecordDate", "Tanggal Pencatatan Perkawinan"),
+  recordDate: () => f.date("marriageRecordDate", "Tanggal Pencatatan Perkawinan", { optional: true }),
 };
 export const BIRTH_MARRIAGE_APPLICATION = ["certificateNumber", "date"]; // birth-certificate-application-form → mar['certificate_number'], mar['date']
 export const BIRTH_MARRIAGE_RECORD = ["recordPlace", "recordDate"]; // formulir/keterangan → mar['record_place'], mar['record_date']
@@ -787,10 +791,18 @@ export const PELAPOR_REGISTRATION_BIRTH = ["nik", "name", "birthPlace", "birthDa
 export const PELAPOR_REGISTRATION_DEATH = ["nik", "name", "birthPlace", "birthDate", "address"]; // pelaporan pencatatan kematian
 export const PELAPOR_DECREE = ["name", "reportDate"]; // keputusan pencatatan kelahiran terlambat
 export const PELAPOR_ATTORNEY = ["name", "occupation", "address"]; // penerima kuasa = pelapor (surat kuasa kelahiran)
-export const pelapor = (parts = PELAPOR_FULL, title = "Data Pelapor", hint = "Data orang yang melaporkan ke Dukcapil (orang tua, keluarga, atau pihak lain yang melapor). Isi sesuai KTP pelapor.") => ({
+/* options (hanya dipakai surat kelahiran; surat lain tidak berubah):
+     optional   : daftar bagian yang tidak wajib, mis. ["birthPlace", "birthDate", "age", "occupation"]
+     todayDate  : true → "Tanggal Lapor" terisi otomatis hari ini (tetap bisa diubah) */
+export const PELAPOR_BIRTH_OPTIONAL = ["birthPlace", "birthDate", "age", "occupation"];
+export const pelapor = (parts = PELAPOR_FULL, title = "Data Pelapor", hint = "Data orang yang melaporkan ke Dukcapil (orang tua, keluarga, atau pihak lain yang melapor). Isi sesuai KTP pelapor.", { optional = [], todayDate = false } = {}) => ({
   title,
   hint,
-  fields: parts.map((p) => REPORTER[p]()),
+  fields: parts.map((p) => ({
+    ...REPORTER[p](),
+    ...(optional.includes(p) ? { optional: true } : {}),
+    ...(todayDate && p === "reportDate" ? { default: localToday() } : {}),
+  })),
 });
 
 /* Pelapor surat kematian di admin mengikuti NIK pemohon yang dicari di awal form.
@@ -866,12 +878,13 @@ export const signerNames = (parts, hint = "Opsional. Isi bila nama penandatangan
 /* ---------- Susunan form yang SAMA PERSIS di beberapa blade ---------- */
 /* birth-report-form, birth-attestation-letter, out-of-domicile-birth-report */
 export const birthReportSections = () => [
-  keluarga(), birthChild(BIRTH_CHILD_FULL), birthMother(BIRTH_PARENT_FULL, "Data Ibu Kandung", BIRTH_MARRIAGE_RECORD), birthFather(), pelapor(PELAPOR_FULL), birthWitness(1), birthWitness(2),
+  birthFamily(), birthChild(BIRTH_CHILD_FULL), birthMother(BIRTH_PARENT_FULL, "Data Ibu Kandung", BIRTH_MARRIAGE_RECORD), birthFather(),
+  pelapor(PELAPOR_FULL, undefined, undefined, { optional: PELAPOR_BIRTH_OPTIONAL, todayDate: true }), birthWitness(1), birthWitness(2),
 ];
 /* birth-registration-report (ada umur & kebangsaan orang tua, nomor akta nikah) */
 export const birthRegistrationSections = () => [
-  keluarga(), birthChild(BIRTH_CHILD_FULL), birthMother(BIRTH_PARENT_REGISTRATION, "Data Ibu Kandung", BIRTH_MARRIAGE_REGISTRATION), birthFather(BIRTH_PARENT_REGISTRATION),
-  pelapor(PELAPOR_REGISTRATION_BIRTH), birthWitness(1), birthWitness(2),
+  birthFamily(), birthChild(BIRTH_CHILD_FULL), birthMother(BIRTH_PARENT_REGISTRATION, "Data Ibu Kandung", BIRTH_MARRIAGE_REGISTRATION), birthFather(BIRTH_PARENT_REGISTRATION),
+  pelapor(PELAPOR_REGISTRATION_BIRTH, undefined, undefined, { optional: PELAPOR_BIRTH_OPTIONAL, todayDate: true }), birthWitness(1), birthWitness(2),
 ];
 
 /* ---------- Pemohon surat pernyataan pasangan suami istri  ($applicant) ---------- */
@@ -881,26 +894,30 @@ export const birthSpouseApplicant = () => ({
   fields: [
     f.text("name", "Nama Lengkap", { from: "fullName" }),
     f.nik("nik", "NIK", { from: "nik" }),
-    f.text("birthPlace", "Tempat Lahir", { from: "birthPlace" }),
-    f.date("birthDate", "Tanggal Lahir", { from: "birthDate" }),
-    f.occupation("occupation", "Pekerjaan", { from: "occupation" }),
+    f.text("birthPlace", "Tempat Lahir", { from: "birthPlace", optional: true }),
+    f.date("birthDate", "Tanggal Lahir", { from: "birthDate", optional: true }),
+    f.occupation("occupation", "Pekerjaan", { from: "occupation", optional: true }),
     f.area("address", "Alamat", { from: "address", span: 2 }),
-    f.kk("kkNumber", "Nomor KK"),
+    f.kk("kkNumber", "Nomor KK", { from: "familyCardNumber" }),
     f.select("familyRelationship", "Status hubungan keluarga", ["Suami", "Istri", "Anak"]),
   ],
 });
 /* $husband / $wife: name, nik, birth (tempat + tanggal), occupation, address */
-export const birthSpousePerson = (prefix, title) => ({
-  title,
-  fields: [
-    f.text(`${prefix}Name`, "Nama Lengkap"),
-    f.nik(`${prefix}Nik`),
-    f.text(`${prefix}BirthPlace`, "Tempat Lahir"),
-    f.date(`${prefix}BirthDate`, "Tanggal Lahir"),
-    f.occupation(`${prefix}Occupation`, "Pekerjaan"),
-    f.area(`${prefix}Address`, "Alamat", { span: 2 }),
-  ],
-});
+export const birthSpousePerson = (prefix, title) => {
+  const role = prefix === "husband" ? "asHusband" : "asWife"; // terisi dari pasangan warga yang dicari (lihat makeResidentLookup)
+  return {
+    title,
+    hint: "Terisi otomatis dari data warga bila NIK yang dicari berstatus kawin. Bila tidak, isi manual.",
+    fields: [
+      f.text(`${prefix}Name`, "Nama Lengkap", { from: `${role}:fullName` }),
+      f.nik(`${prefix}Nik`, "NIK", { from: `${role}:nik` }),
+      f.text(`${prefix}BirthPlace`, "Tempat Lahir", { from: `${role}:birthPlace`, optional: true }),
+      f.date(`${prefix}BirthDate`, "Tanggal Lahir", { from: `${role}:birthDate`, optional: true }),
+      f.occupation(`${prefix}Occupation`, "Pekerjaan", { from: `${role}:occupation`, optional: true }),
+      f.area(`${prefix}Address`, "Alamat", { from: `${role}:address`, span: 2 }),
+    ],
+  };
+};
 
 /* ---------- Ceklis dokumen pada Permohonan Akta Kelahiran  ($birth['documents']) ----------
    `value` = kunci yang dicocokkan blade lewat in_array($key, $birth['documents']). */

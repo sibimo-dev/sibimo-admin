@@ -63,6 +63,6 @@ export const sections = arrange(
 );
 
 // Langkah 2: dokumen pendukung (opt(...) = tidak wajib)
-export const documents = [DOC_LAHIR, DOC.kk, "Fotokopi KTP ayah dan ibu", DOC.akta, opt("Surat pernyataan keterlambatan pelaporan")];
+export const documents = [opt(DOC_LAHIR), DOC.kk, "Fotokopi KTP ayah dan ibu", DOC.akta, opt("Surat pernyataan keterlambatan pelaporan")];
 
 export const meta = {"title": "Surat Pencatatan Kelahiran Terlambat", "code": "SKT"};
