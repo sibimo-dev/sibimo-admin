@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-QTnfLwEv.js";import{I as t,R as n,c as r}from"./letterFields-CHq7KfHi.js";var i=e({documents:()=>o,meta:()=>s,sections:()=>a}),a=[t(),n()],o=[r.ktp,r.kk,r.rt],s={title:`Surat Keterangan Numpang Nikah`,code:`PNN`};export{i as t};
