@@ -15,7 +15,9 @@ export const toDate = (v) => {
 };
 export const isFilled = (v) =>
   v instanceof Date ? !Number.isNaN(v.getTime()) : Array.isArray(v) ? v.length > 0 : String(v ?? "").trim() !== "";
-export const emptyRow = (columns) => Object.fromEntries(columns.map((c) => [c.key, c.default ?? ""]));
+// 1. emptyRow: tahan terhadap columns yang bukan array
+export const emptyRow = (columns) =>
+  Object.fromEntries((Array.isArray(columns) ? columns : []).map((c) => [c.key, c.default ?? ""]));
 export const visible = (field, form) => !field.showIf || field.showIf(form);
 
 export const fmtDate = (d) =>
@@ -208,7 +210,9 @@ export function normalizeDocs(documents = [], prefix = "", form = null) {
 export function fillForm(form, sections, lookup = () => undefined) {
   for (const section of sections) {
     for (const field of section.fields) {
+     // 2. fillForm: beri peringatan yang menyebut field-nya
       if (field.type === "rows") {
+        if (!Array.isArray(field.columns)) console.error(`[fillForm] field rows "${field.key}" tidak punya columns array`, field);
         if (!(field.key in form)) form[field.key] = Array.from({ length: field.min ?? (field.optional ? 0 : 1) }, () => emptyRow(field.columns));
         continue;
       }
@@ -520,7 +524,8 @@ export function validateFields(sections, form) {
       if (field.type === "rows") {
         const rows = v.filter((r) => Object.values(r).some(isFilled));
         if (!isFieldOptional && rows.length < (field.min ?? 1)) e[field.key] = `${field.label} minimal ${field.min ?? 1} baris.`;
-        else if (rows.some((r) => field.columns.some((c) => !c.optional && !isFilled(r[c.key])))) e[field.key] = "Lengkapi semua kolom pada setiap baris yang diisi.";
+        // 3. validateFields: dua baris yang memakai field.columns
+        else if (rows.some((r) => (field.columns ?? []).some((c) => !c.optional && !isFilled(r[c.key])))) e[field.key] = "Lengkapi semua kolom pada setiap baris yang diisi.";
         continue;
       }
       if (!isFilled(v)) {

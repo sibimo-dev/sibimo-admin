@@ -16,15 +16,18 @@
 // TTD (4): 1. Yang menyatakan (= name pemohon)  2. Saksi I (witness1Name)  3. Saksi II (witness2Name)
 //          4. a.n Lurah / Ulu-Ulu → tidak jadi field (ditangani di otorisasi surat).
 // → semua penandatangan yang perlu nama sudah punya isian di bawah, jadi tidak perlu field penandatangan tambahan.
-import { arrange, DOC, DOC_LAHIR, OPT, f, opt, birthChild, birthFather, birthMother } from "@/data/letterFields";
+import { arrange, DOC, DOC_LAHIR, OPT, f, opt, optional, birthChild, birthFather, birthMother } from "@/data/letterFields";
 
 // Bagian data orang tua yang dicetak di kertas: Nama, NIK, Tempat/Tanggal Lahir, Pekerjaan, Alamat.
 const PARENT_PARTS = ["name", "nik", "birthPlace", "birthDate", "occupation", "address"];
 
 // Saksi: hanya Nama & NIK (key sama dengan blok saksi di surat kelahiran lain → terisi sekali untuk satu paket).
-const saksi = (n) => ({
+const saksi = (n) => optional({
   title: `Data Saksi ${n}`,
-  fields: [f.text(`witness${n}Name`, "Nama Lengkap"), f.nik(`witness${n}Nik`)],
+  fields: [
+    f.text(`witness${n}Name`, "Nama Lengkap", { optional: true }),
+    f.nik(`witness${n}Nik`, "NIK", { optional: true }),
+  ],
 });
 
 // Anak: Nama, NIK (opsional bila belum ada), Tempat & Tanggal Lahir dari helper bersama.
@@ -40,9 +43,9 @@ export const sections = arrange(
       fields: [
         f.nik("nik", "NIK", { from: "nik" }),
         f.text("name", "Nama Lengkap", { from: "fullName" }),
-        f.text("birthPlace", "Tempat Lahir", { from: "birthPlace" }),
-        f.date("birthDate", "Tanggal Lahir", { from: "birthDate" }),
-        f.occupation("occupation", "Pekerjaan", { from: "occupation" }),
+        f.text("birthPlace", "Tempat Lahir", { from: "birthPlace", optional: true }),
+        f.date("birthDate", "Tanggal Lahir", { from: "birthDate", optional: true }),
+        f.occupation("occupation", "Pekerjaan", { from: "occupation", optional: true }),
         f.area("address", "Alamat", { from: "address", span: 2 }),
       ],
     },
@@ -52,7 +55,7 @@ export const sections = arrange(
       hint: "Anak yang dinyatakan sebagai anak kandung dari ibu dan ayah di bawah.",
       fields: [
         ...anak.fields, // childName, childNik (opsional), childBirthPlace, childBirthDate
-        f.occupation("childOccupation", "Pekerjaan", { default: "Belum/Tidak Bekerja" }),
+        f.occupation("childOccupation", "Pekerjaan", { default: "Belum/Tidak Bekerja", optional: true }),
         f.area("childAddress", "Alamat", { span: 2 }),
       ],
     },
@@ -60,18 +63,18 @@ export const sections = arrange(
     birthMother(PARENT_PARTS, "Data Ibu Kandung"),
     birthFather(PARENT_PARTS, "Data Ayah Kandung"),
     // $birth_attendant = yang lahir dengan penolong kelahiran
-    {
+    optional({
       title: "Data Penolong Kelahiran",
-      hint: "Orang yang menolong persalinan (dokter, bidan, dukun, dst.).",
+      hint: "Opsional. Orang yang menolong persalinan (dokter, bidan, dukun, dst.). Boleh dikosongkan bila surat keterangan lahir belum tersedia.",
       fields: [
-        f.text("birthAttendantName", "Nama Lengkap"),
-        f.nik("birthAttendantNik"),
-        f.text("birthAttendantBirthPlace", "Tempat Lahir"),
-        f.date("birthAttendantBirthDate", "Tanggal Lahir"),
-        f.text("birthAttendantOccupation", "Pekerjaan", { placeholder: "Contoh: Bidan" }),
-        f.area("birthAttendantAddress", "Alamat", { span: 2 }),
+        f.text("birthAttendantName", "Nama Lengkap", { optional: true }),
+        f.nik("birthAttendantNik", "NIK", { optional: true }),
+        f.text("birthAttendantBirthPlace", "Tempat Lahir", { optional: true }),
+        f.date("birthAttendantBirthDate", "Tanggal Lahir", { optional: true }),
+        f.text("birthAttendantOccupation", "Pekerjaan", { placeholder: "Contoh: Bidan", optional: true }),
+        f.area("birthAttendantAddress", "Alamat", { span: 2, optional: true }),
       ],
-    },
+    }),
     // $witnesses[0], $witnesses[1]
     saksi(1),
     saksi(2),
